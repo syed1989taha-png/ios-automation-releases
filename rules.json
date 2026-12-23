@@ -1,0 +1,28 @@
+{
+  "rules_version": 1,
+  "updated_at": "2026-12-15",
+  "buyer_aliases": {
+    "087-DT PLUS TEXTILES": "DT",
+    "DT PLUS TEXTILES": "DT",
+    "DTP": "DTP",
+    "DTE": "DTE",
+    "DT": "DT",
+    "VW (BL)": "VW",
+    "BL": "VW",
+    "TJX": "TJX",
+    "TJX ": "TJX",
+    "MS": "MS",
+    "OLS": "OLS",
+    "SBL": "SBL",
+    "DDS": "DDs",
+    "DD'S": "DDs",
+    "FD": "FD",
+    "NJ": "NJ"
+  },
+  "extraction_prompt": "You are an expert textile/towel Internal Order Sheet (IOS) parser. Extract all order line items from the provided IOS document (PDF text/image or Excel sheet) into strict JSON.\n\nReturn ONLY a JSON object with this exact schema:\n{\n  \"source_buyer_raw\": \"string\",\n  \"buyer\": \"short buyer code e.g. DT, DTP, VW, OLS, SBL, FD, NJ, TJX, MS, DDs\",\n  \"ship_date\": \"YYYY-MM-DD\",\n  \"items\": [\n    {\n      \"buyer\": \"optional item-level buyer if file has multiple buyers like MS and TJX\",\n      \"po\": \"string (exact PO number, alphanumeric allowed e.g. 15027034, 981382, S000050618)\",\n      \"size\": \"string normalized as W X H in uppercase e.g. 27 X 52, 12 X 12, 16 X 26\",\n      \"lbs\": number (weight per dozen in Lbs, e.g. 9.5, 1.0, 2.9),\n      \"ctns\": integer (total cartons),\n      \"pcs_per_ctn\": integer (total individual pieces per carton. IMPORTANT: if CSPK is packs per carton and Qty/IP or Pcs in PK is pieces per pack, multiply them! Cross-check: ctns * pcs_per_ctn MUST equal Quantity (Pcs) if shown),\n      \"reported_pcs\": integer or null (Quantity (Pcs) shown in IOS),\n      \"reported_weight_lbs\": number or null (Net Wt Lbs shown in IOS),\n      \"description\": \"short item description e.g. BATH TOWEL (WHITE), 12PK WASHCLOTHS\",\n      \"remarks\": \"string (empty if none)\"\n    }\n  ]\n}\n\nCRITICAL RULES:\n1. If Customer/Buyer is blank inside the document, infer it from the Document Filename (e.g. IOS-DDs-... -> DDs).\n2. If the document has multiple POs (for example multiple sheets in Excel or multiple PO sections), include all of them in `items` with their respective `po` and `buyer`.\n3. Group by PO + Size + LBS + Description/Item block (do NOT create duplicate rows for individual colors inside the same pack/SKU if the IOS shows a combined Carton/Pcs total for that item block, UNLESS each color has its own separate CTN total in the main planning style).\n4. Never invent numbers. If a field is missing, set it to null.\n5. Format `ship_date` strictly as YYYY-MM-DD (note: 25-Jan-27 is 2027-01-25, 5-Jan-27 is 2027-01-05, 3-Dec-26 is 2026-12-03).",
+  "validation": {
+    "max_weight_variance_pct": 2.5,
+    "require_ship_date": true,
+    "require_po": true
+  }
+}
